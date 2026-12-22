@@ -29,18 +29,20 @@
         <span class="sa5-badge">SUPER ADMIN 5</span>
         <div>
           <h1>Par où commencer ? — Studio Éditorial</h1>
-          <p class="sa5-subtitle">Connecté à CASHFLOW_KV • Publication instantanée sur /chroniques/&lt;slug&gt;</p>
+          <p class="sa5-subtitle">Connecté à CASHFLOW_KV • Chroniques SEO + Moments de vie dynamiques</p>
         </div>
       </div>
       <nav class="sa5-nav">
         <a href="/" class="sa5-tab back-link">← Super Admin 1</a>
         <button class="sa5-tab active" data-tab="editeur">Chronique SEO</button>
+        <button class="sa5-tab" data-tab="moments">Moments de vie (<span id="count-moments">0</span>)</button>
         <button class="sa5-tab" data-tab="publiees">Publiées (<span id="count-publiees">0</span>)</button>
         <button type="button" class="sa5-tab logout-btn" id="logoutBtn">Déconnexion</button>
       </nav>
     </header>
 
     <main class="sa5-container">
+      <!-- ONGLET 1 : ÉDITEUR DE CHRONIQUE SEO -->
       <section id="tab-editeur" class="sa5-grid">
         <div class="sa5-card">
           <h2>1. Informations de la chronique</h2>
@@ -48,15 +50,7 @@
           <form id="chronique-form" class="sa5-form">
             <div class="sa5-row">
               <label>Moment de vie
-                <select id="moment" required>
-                  <option value="Je vais devenir parent">👶 Je vais devenir parent</option>
-                  <option value="J'achète ma première maison">🏡 J'achète ma première maison</option>
-                  <option value="Je me lance en affaires">💼 Je me lance en affaires</option>
-                  <option value="Je me marie">💍 Je me marie</option>
-                  <option value="Je traverse une séparation">🌱 Je traverse une séparation</option>
-                  <option value="Je prépare ma retraite">🌅 Je prépare ma retraite</option>
-                  <option value="Parents vieillissants">🤍 Parents vieillissants</option>
-                </select>
+                <select id="moment" required></select>
               </label>
               <label>Numéro d'édition
                 <input type="text" id="edition" value="Édition #1 — 22 janvier 2027" required />
@@ -111,6 +105,35 @@
         </div>
       </section>
 
+      <!-- ONGLET 2 : GESTION DES MOMENTS DE VIE -->
+      <section id="tab-moments" class="sa5-grid hidden">
+        <div class="sa5-card">
+          <h2 id="moment-form-title">Ajouter un Moment de vie</h2>
+          <p class="sa5-hint">Toute modification se synchronise immédiatement avec le menu déroulant des chroniques SEO.</p>
+          <form id="moment-form" class="sa5-form">
+            <input type="hidden" id="moment-edit-id" value="" />
+            <div class="sa5-row" style="grid-template-columns:110px 1fr">
+              <label>Emoji
+                <input type="text" id="moment-emoji" value="✨" maxlength="8" required />
+              </label>
+              <label>Nom du Moment de vie
+                <input type="text" id="moment-label" placeholder="Ex. Je rénove ma maison" required />
+              </label>
+            </div>
+            <div class="sa5-actions">
+              <button type="submit" class="sa5-btn primary" id="btn-save-moment">Enregistrer</button>
+              <button type="button" class="sa5-btn secondary hidden" id="btn-cancel-moment">Annuler</button>
+            </div>
+            <p id="moment-status" class="sa5-status" aria-live="polite"></p>
+          </form>
+        </div>
+        <div class="sa5-card">
+          <h2>Moments de vie existants</h2>
+          <div id="list-moments" class="sa5-list"></div>
+        </div>
+      </section>
+
+      <!-- ONGLET 3 : CHRONIQUES PUBLIÉES -->
       <section id="tab-publiees" class="sa5-card hidden">
         <h2>Chroniques publiées en ligne</h2>
         <p class="sa5-hint">Toutes les pages ci-dessous sont immédiatement accessibles sur <code>/chroniques/&lt;slug&gt;</code>.</p>

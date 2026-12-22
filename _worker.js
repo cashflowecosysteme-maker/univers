@@ -2220,6 +2220,48 @@ export default {
         headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
       });
 
+      const SA5_MOMENTS_KEY = 'univers:sa5:moments';
+      const DEFAULT_MOMENTS = [
+        { id: 'devenir-parent', emoji: '👶', label: 'Je vais devenir parent' },
+        { id: 'premiere-maison', emoji: '🏡', label: "J'achète ma première maison" },
+        { id: 'lancer-affaires', emoji: '💼', label: 'Je me lance en affaires' },
+        { id: 'mariage', emoji: '💍', label: 'Je me marie' },
+        { id: 'separation', emoji: '🌱', label: 'Je traverse une séparation' },
+        { id: 'retraite', emoji: '🌅', label: 'Je prépare ma retraite' },
+        { id: 'parents-vieillissants', emoji: '🤍', label: 'Parents vieillissants' }
+      ];
+      if (path === '/api/superadmin5/moments' && request.method === 'GET') {
+        const raw = await env.CASHFLOW_KV.get(SA5_MOMENTS_KEY);
+        const moments = raw ? JSON.parse(raw) : DEFAULT_MOMENTS;
+        return jsonSa5({ ok: true, moments });
+      }
+      if (path === '/api/superadmin5/moments' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const label = String(body.label || '').trim().slice(0, 80);
+        if (!label) return jsonSa5({ error: 'Le nom du Moment de vie est requis' }, 400);
+        const emoji = String(body.emoji || '✨').trim().slice(0, 8);
+        const id = String(body.id || label)
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
+        const raw = await env.CASHFLOW_KV.get(SA5_MOMENTS_KEY);
+        const moments = raw ? JSON.parse(raw) : [...DEFAULT_MOMENTS];
+        const idx = moments.findIndex((m) => m.id === id);
+        if (idx >= 0) {
+          moments[idx] = { id, emoji, label };
+        } else {
+          moments.push({ id, emoji, label });
+        }
+        await env.CASHFLOW_KV.put(SA5_MOMENTS_KEY, JSON.stringify(moments));
+        return jsonSa5({ ok: true, moments });
+      }
+      if (path.startsWith('/api/superadmin5/moments/') && request.method === 'DELETE') {
+        const id = path.replace('/api/superadmin5/moments/', '').replace(/[^a-z0-9-]/g, '');
+        const raw = await env.CASHFLOW_KV.get(SA5_MOMENTS_KEY);
+        const moments = raw ? JSON.parse(raw) : [...DEFAULT_MOMENTS];
+        const updated = moments.filter((m) => m.id !== id);
+        await env.CASHFLOW_KV.put(SA5_MOMENTS_KEY, JSON.stringify(updated));
+        return jsonSa5({ ok: true, moments: updated });
+      }
       if (path === '/api/superadmin5/health') {
         return jsonSa5({ ok: true, module: 'superadmin5', connected: true });
       }
