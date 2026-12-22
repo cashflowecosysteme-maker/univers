@@ -2199,6 +2199,106 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
+    // === SUPER ADMIN 5 : Revue "Par où commencer ?" (API protégée + Pages SEO automatiques) ===
+    if (path.startsWith('/api/superadmin5/')) {
+      const okSa5 = await requireAdmin(request, env);
+      if (!okSa5) {
+        return new Response(JSON.stringify({ error: 'Session expirée ou accès non autorisé' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+        });
+      }
+      if (!env.CASHFLOW_KV) {
+        return new Response(JSON.stringify({ error: 'Stockage CASHFLOW_KV non configuré' }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+        });
+      }
+      const SA5_INDEX_KEY = 'univers:sa5:chroniques:index';
+      const jsonSa5 = (d, s = 200) => new Response(JSON.stringify(d), {
+        status: s,
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+      });
+
+      if (path === '/api/superadmin5/health') {
+        return jsonSa5({ ok: true, module: 'superadmin5', connected: true });
+      }
+      if (path === '/api/superadmin5/chroniques' && request.method === 'GET') {
+        const list = JSON.parse((await env.CASHFLOW_KV.get(SA5_INDEX_KEY)) || '[]');
+        return jsonSa5({ ok: true, chroniques: list });
+      }
+      if (path === '/api/superadmin5/chroniques' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const slug = String(body.slug || '').replace(/[^a-z0-9-]/g, '').slice(0, 72);
+        if (!slug || !body.titre) return jsonSa5({ error: 'Titre et slug requis' }, 400);
+        const now = new Date().toISOString();
+        const record = {
+          slug,
+          moment: String(body.moment || ''),
+          edition: String(body.edition || ''),
+          titre: String(body.titre || ''),
+          partenaire: String(body.partenaire || ''),
+          titrePro: String(body.titrePro || ''),
+          cabinet: String(body.cabinet || ''),
+          region: String(body.region || ''),
+          mentions: String(body.mentions || ''),
+          videoUrl: String(body.videoUrl || ''),
+          ytId: String(body.ytId || ''),
+          agendaUrl: String(body.agendaUrl || ''),
+          resume: String(body.resume || ''),
+          updatedAt: now
+        };
+        await env.CASHFLOW_KV.put('univers:sa5:chronique:' + slug, JSON.stringify(record));
+        const list = JSON.parse((await env.CASHFLOW_KV.get(SA5_INDEX_KEY)) || '[]');
+        const filtered = list.filter((i) => i.slug !== slug);
+        filtered.unshift({
+          slug,
+          titre: record.titre,
+          moment: record.moment,
+          partenaire: record.partenaire,
+          edition: record.edition,
+          updatedAt: now
+        });
+        await env.CASHFLOW_KV.put(SA5_INDEX_KEY, JSON.stringify(filtered.slice(0, 200)));
+        return jsonSa5({ ok: true, url: '/chroniques/' + slug, chronique: record });
+      }
+      if (path.startsWith('/api/superadmin5/chroniques/') && request.method === 'DELETE') {
+        const slug = path.replace('/api/superadmin5/chroniques/', '').replace(/[^a-z0-9-]/g, '');
+        await env.CASHFLOW_KV.delete('univers:sa5:chronique:' + slug);
+        const list = JSON.parse((await env.CASHFLOW_KV.get(SA5_INDEX_KEY)) || '[]');
+        await env.CASHFLOW_KV.put(SA5_INDEX_KEY, JSON.stringify(list.filter((i) => i.slug !== slug)));
+        return jsonSa5({ ok: true, deleted: slug });
+      }
+      return jsonSa5({ error: 'Route inconnue' }, 404);
+    }
+
+    // Pages publiques SEO générées automatiquement depuis CASHFLOW_KV : /chroniques/<slug>
+    if (path.startsWith('/chroniques/') && env.CASHFLOW_KV) {
+      const slug = path.replace('/chroniques/', '').replace(/\/+$/, '').replace(/[^a-z0-9-]/g, '');
+      if (slug) {
+        const raw = await env.CASHFLOW_KV.get('univers:sa5:chronique:' + slug);
+        if (raw) {
+          const d = JSON.parse(raw);
+          const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+          const embed = d.ytId
+            ? `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:10px;margin:20px 0;"><iframe src="https://www.youtube.com/embed/${esc(d.ytId)}" title="${esc(d.titre)}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allowfullscreen loading="lazy"></iframe></div>`
+            : '';
+          const jsonLd = {
+            '@context': 'https://schema.org',
+            '@type': 'VideoObject',
+            name: d.titre,
+            description: d.resume,
+            uploadDate: (d.updatedAt || '2027-01-22').slice(0, 10),
+            embedUrl: d.ytId ? 'https://www.youtube.com/embed/' + d.ytId : undefined,
+            author: { '@type': 'Person', name: d.partenaire, jobTitle: d.titrePro }
+          };
+          const htmlPage = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(d.titre)} | Par où commencer ?</title><meta name="description" content="${esc(d.resume)}"><script type="application/ld+json">${JSON.stringify(jsonLd)}</script></head><body style="font-family:system-ui,-apple-system,sans-serif;max-width:780px;margin:0 auto;padding:24px;color:#0f172a;line-height:1.6;"><p style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#0369a1;font-weight:700;margin-bottom:6px;">Par où commencer ? • ${esc(d.moment)} • Chronique partenaire (contenu commandité)</p><h1 style="margin:0 0 8px;font-size:28px;line-height:1.25;">${esc(d.titre)}</h1><p style="margin:0 0 16px;color:#475569;font-size:15px;">Par <strong>${esc(d.partenaire)}</strong> — ${esc(d.titrePro)} (${esc(d.region)})${d.cabinet ? '<br>' + esc(d.cabinet) : ''}${d.mentions ? '<br><small>' + esc(d.mentions) + '</small>' : ''}</p>${embed}<p style="font-size:17px;color:#1e293b;">${esc(d.resume)}</p>${d.agendaUrl ? `<p style="margin-top:24px;"><a href="${esc(d.agendaUrl)}" rel="sponsored noopener" style="display:inline-block;background:#0f172a;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600;">Prendre rendez-vous avec ${esc(d.partenaire)}</a></p>` : ''}<hr style="margin:32px 0;border:none;border-top:1px solid #e2e8f0;"><p style="font-size:12px;color:#64748b;">Publié dans <em>Par où commencer ?</em> (${esc(d.edition)}) — Une publication de Publication-Web / Le Pont Digital.</p></body></html>`;
+          return new Response(htmlPage, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+        }
+      }
+    }
+    // === FIN SUPER ADMIN 5 ===
+
     // Outils Super Admin : protéger le fichier HTML et son URL sans extension.
     let toolPath='';
     try{toolPath=decodeURIComponent(path).replace(/\/+$/,'').toLowerCase()}catch(_){}

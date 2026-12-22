@@ -9,7 +9,6 @@
   <link rel="stylesheet" href="./css/superadmin5.css" />
 </head>
 <body>
-  <!-- Écran de connexion protégé (identique à Super Admin 2 et 3) -->
   <div class="sa5-login" id="login">
     <div class="sa5-login-card">
       <img src="/NyXia.png" alt="NyXia" class="sa5-login-logo" />
@@ -24,20 +23,19 @@
     </div>
   </div>
 
-  <!-- Interface protégée (masquée tant que non authentifié) -->
   <div class="sa5-shell hidden" id="app">
     <header class="sa5-header">
       <div class="sa5-brand">
         <span class="sa5-badge">SUPER ADMIN 5</span>
         <div>
           <h1>Par où commencer ? — Studio Éditorial</h1>
-          <p class="sa5-subtitle">Gabarit unique • 0 travail en double • Page SEO + Carte Répertoire</p>
+          <p class="sa5-subtitle">Connecté à CASHFLOW_KV • Publication instantanée sur /chroniques/&lt;slug&gt;</p>
         </div>
       </div>
       <nav class="sa5-nav">
         <a href="/" class="sa5-tab back-link">← Super Admin 1</a>
         <button class="sa5-tab active" data-tab="editeur">Chronique SEO</button>
-        <button class="sa5-tab" data-tab="export">Code HTML / Export</button>
+        <button class="sa5-tab" data-tab="publiees">Publiées (<span id="count-publiees">0</span>)</button>
         <button type="button" class="sa5-tab logout-btn" id="logoutBtn">Déconnexion</button>
       </nav>
     </header>
@@ -46,12 +44,10 @@
       <section id="tab-editeur" class="sa5-grid">
         <div class="sa5-card">
           <h2>1. Informations de la chronique</h2>
-          <p class="sa5-hint">Remplis ces champs une seule fois : la page SEO et la carte répertoire se génèrent automatiquement.</p>
-
+          <p class="sa5-hint">Clique sur <strong>Publier en ligne</strong> : la page web SEO est immédiatement créée et accessible.</p>
           <form id="chronique-form" class="sa5-form">
             <div class="sa5-row">
-              <label>
-                Moment de vie (Dossier)
+              <label>Moment de vie
                 <select id="moment" required>
                   <option value="Je vais devenir parent">👶 Je vais devenir parent</option>
                   <option value="J'achète ma première maison">🏡 J'achète ma première maison</option>
@@ -62,109 +58,66 @@
                   <option value="Parents vieillissants">🤍 Parents vieillissants</option>
                 </select>
               </label>
-
-              <label>
-                Numéro d'édition
+              <label>Numéro d'édition
                 <input type="text" id="edition" value="Édition #1 — 22 janvier 2027" required />
               </label>
             </div>
-
-            <label>
-              Titre de la chronique (« Si j’avais su… »)
-              <input
-                type="text"
-                id="titre"
-                placeholder="Ex. Si j’avais su… les 3 conversations à avoir avant l’arrivée d’un bébé"
-                value="Si j’avais su… les conversations importantes avant l’arrivée d’un bébé"
-                required
-              />
+            <label>Titre de la chronique (« Si j’avais su… »)
+              <input type="text" id="titre" value="Si j’avais su… les conversations importantes avant l’arrivée d’un bébé" required />
             </label>
-
-            <label>
-              Slug / URL générée automatiquement
+            <label>URL publique générée automatiquement
               <input type="text" id="slug" readonly />
             </label>
-
             <div class="sa5-row">
-              <label>
-                Nom du partenaire
+              <label>Nom du partenaire
                 <input type="text" id="partenaire" value="Caroline Provencher Virgilio" required />
               </label>
-              <label>
-                Titre professionnel exact
+              <label>Titre professionnel exact
                 <input type="text" id="titrePro" value="Conseillère en sécurité financière" required />
               </label>
             </div>
-
             <div class="sa5-row">
-              <label>
-                Cabinet / Entreprise
+              <label>Cabinet / Entreprise
                 <input type="text" id="cabinet" value="Agence d’Assurance Groupe Financier Mondial du Canada Inc." />
               </label>
-              <label>
-                Région affichée
+              <label>Région affichée
                 <input type="text" id="region" value="Mirabel, QC" required />
               </label>
             </div>
-
-            <label>
-              Mentions réglementaires / permis (optionnel)
+            <label>Mentions réglementaires / permis
               <input type="text" id="mentions" value="Certificat AMF #213559 • BDNI #3397731" />
             </label>
-
-            <label>
-              Lien de la vidéo (YouTube)
+            <label>Lien de la vidéo (YouTube)
               <input type="url" id="videoUrl" placeholder="https://www.youtube.com/watch?v=..." />
             </label>
-
-            <label>
-              Lien direct vers l’agenda / prise de rendez-vous autorisée
+            <label>Lien direct vers l’agenda autorisé
               <input type="url" id="agendaUrl" placeholder="https://..." />
             </label>
-
-            <label>
-              Courte introduction / Résumé SEO (2 à 4 phrases)
+            <label>Courte introduction / Résumé SEO
               <textarea id="resume" rows="4" required>L’arrivée d’un premier enfant transforme la vie familiale. Dans cette chronique, Caroline Provencher Virgilio partage les conversations humaines essentielles à aborder en couple pour aborder ce nouveau chapitre avec clarté.</textarea>
             </label>
-
             <div class="sa5-actions">
-              <button type="button" id="btn-save-local" class="sa5-btn secondary">Sauvegarder brouillon</button>
-              <button type="button" id="btn-copy-seo" class="sa5-btn primary">Copier le HTML SEO complet</button>
+              <button type="button" id="btn-publish" class="sa5-btn primary">🚀 Publier en ligne</button>
+              <button type="button" id="btn-open-live" class="sa5-btn secondary hidden">Ouvrir la page live</button>
             </div>
             <p id="status-msg" class="sa5-status" aria-live="polite"></p>
           </form>
         </div>
-
         <div class="sa5-preview-col">
           <div class="sa5-card">
-            <div class="sa5-preview-head">
-              <h2>2. Aperçu — Page Web SEO</h2>
-              <span class="sa5-pill">Indexable Google</span>
-            </div>
+            <div class="sa5-preview-head"><h2>2. Aperçu — Page Web SEO</h2><span class="sa5-pill">Automatique</span></div>
             <div id="preview-seo" class="sa5-preview-seo"></div>
-          </div>
-
-          <div class="sa5-card">
-            <div class="sa5-preview-head">
-              <h2>3. Aperçu — Carte Répertoire / Heyzine</h2>
-              <span class="sa5-pill gold">Duplicable</span>
-            </div>
-            <div id="preview-card" class="sa5-preview-card"></div>
           </div>
         </div>
       </section>
 
-      <section id="tab-export" class="sa5-card hidden">
-        <div class="sa5-preview-head">
-          <h2>Code HTML autonome de la Page Web SEO</h2>
-          <button type="button" id="btn-download-html" class="sa5-btn primary">Télécharger le fichier .html</button>
-        </div>
-        <p class="sa5-hint">Inclut les balises méta, le schéma JSON-LD <code>VideoObject</code>, la mention <em>Chronique partenaire</em> et l'attribut <code>rel="sponsored noopener"</code> sur le lien de rendez-vous.</p>
-        <textarea id="export-code" class="sa5-code" rows="24" readonly></textarea>
+      <section id="tab-publiees" class="sa5-card hidden">
+        <h2>Chroniques publiées en ligne</h2>
+        <p class="sa5-hint">Toutes les pages ci-dessous sont immédiatement accessibles sur <code>/chroniques/&lt;slug&gt;</code>.</p>
+        <div id="list-publiees" class="sa5-list"></div>
       </section>
     </main>
   </div>
-
   <script src="./js/superadmin5.js"></script>
 </body>
 </html>
